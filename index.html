@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <base target="_top">
+  <title>Simple Form</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: Arial, sans-serif; background: #f4f6f9; padding: 24px; }
+    .form-container { max-width: 900px; margin: auto; background: #fff; padding: 26px; border-radius: 12px; box-shadow: 0 2px 14px rgba(0,0,0,0.08); }
+    h2 { text-align: center; margin-bottom: 18px; color: #2c3e50; }
+    h3 { margin: 22px 0 12px; color: #34495e; border-bottom: 2px solid #3498db; padding-bottom: 6px; font-size: 15px; }
+    .row { display: flex; gap: 16px; flex-wrap: wrap; }
+    .field { flex: 1; min-width: 260px; margin-bottom: 16px; }
+    label { display: block; margin-bottom: 6px; font-weight: bold; font-size: 14px; color: #333; }
+    input, select { width: 100%; padding: 10px 12px; border: 1px solid #cfcfcf; border-radius: 8px; font-size: 14px; background: #fafafa; }
+    input:focus, select:focus { border-color: #3498db; background: #fff; outline: none; }
+    .kn-box { margin-top: 8px; background: #fffdf2; border: 1px solid #f0d98a; border-radius: 8px; padding: 8px 10px; }
+    .hint { font-size: 11px; color: #777; margin-top: 4px; }
+    .submit-btn, .action-btn { padding: 11px 16px; border: none; border-radius: 10px; cursor: pointer; color: white; font-size: 14px; }
+    .submit-btn { width: 100%; background: #3498db; margin-top: 10px; }
+    .submit-btn:hover { background: #2980b9; }
+    .action-btn { background: #27ae60; }
+    .action-btn:hover { background: #219150; }
+    .search-box { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+    .search-box input { flex: 1; min-width: 240px; }
+    .result-card { margin-top: 14px; border: 1px solid #ddd; border-radius: 10px; padding: 14px; background: #fcfcfc; display: none; }
+    .print-area { display: none; }
+    @media print {
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
+      #printArea { display: block; position: absolute; left: 0; top: 0; width: 100%; }
+    }
+    @media (max-width: 700px) { .field { min-width: 100%; } }
+  </style>
+</head>
+<body>
+
+<div class="form-container">
+  <h2>Application Form</h2>
+
+  <div class="search-box">
+    <input type="text" id="searchAadhaar" placeholder="Search by Aadhaar number" maxlength="12">
+    <button type="button" class="action-btn" onclick="searchByAadhaar()">Search</button>
+    <button type="button" class="action-btn" onclick="printReceipt()">Print Receipt</button>
+  </div>
+
+  <div id="searchResult" class="result-card"></div>
+
+  <form id="appForm" onsubmit="submitForm(event)">
+    <h3>Personal Details</h3>
+
+    <div class="row">
+      <div class="field">
+        <label for="name">Name *</label>
+        <input type="text" id="name" required />
+        <div class="kn-box"><input type="text" id="name_kn" placeholder="ಕನ್ನಡ ಹೆಸರು" readonly /></div>
+      </div>
+
+      <div class="field">
+        <label for="fatherName">Father Name *</label>
+        <input type="text" id="fatherName" required />
+        <div class="kn-box"><input type="text" id="fatherName_kn" placeholder="ತಂದೆಯ ಹೆಸರು" readonly /></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="motherName">Mother Name *</label>
+        <input type="text" id="motherName" required />
+        <div class="kn-box"><input type="text" id="motherName_kn" placeholder="ತಾಯಿಯ ಹೆಸರು" readonly /></div>
+      </div>
+
+      <div class="field">
+        <label for="phone">Phone Number *</label>
+        <input type="text" id="phone" maxlength="10" required />
+        <div class="kn-box"><input type="text" id="phone_kn" placeholder="ಫೋನ್ ಸಂಖ್ಯೆ" readonly /></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="category">Category *</label>
+        <select id="category" required>
+          <option value="">-- Select --</option>
+          <option value="General">General</option>
+          <option value="OBC">OBC</option>
+          <option value="SC">SC</option>
+          <option value="ST">ST</option>
+          <option value="EWS">EWS</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="aadhaar">Aadhaar ID *</label>
+        <input type="text" id="aadhaar" maxlength="12" required />
+        <div class="kn-box"><input type="text" id="aadhaar_kn" placeholder="ಆಧಾರ್ ಸಂಖ್ಯೆ" readonly /></div>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="rdNo">RD Number *</label>
+        <input type="text" id="rdNo" required />
+      </div>
+    </div>
+
+    <button type="submit" class="submit-btn">Submit</button>
+  </form>
+</div>
+
+<div id="printArea" class="print-area"></div>
+
+<script>
+  const translateMap = {
+    name: 'name_kn',
+    fatherName: 'fatherName_kn',
+    motherName: 'motherName_kn',
+    phone: 'phone_kn',
+    aadhaar: 'aadhaar_kn'
+  };
+
+  const timers = {};
+  let lastRecord = null;
+
+  async function translateText(text) {
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=kn&dt=t&q=${encodeURIComponent(text)}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    let out = '';
+    data[0].forEach(item => { if (item[0]) out += item[0]; });
+    return out;
+  }
+
+  function bindAutoTranslate(inputId) {
+    const input = document.getElementById(inputId);
+    const output = document.getElementById(translateMap[inputId]);
+    input.addEventListener('input', () => {
+      clearTimeout(timers[inputId]);
+      timers[inputId] = setTimeout(async () => {
+        const text = input.value.trim();
+        if (!text) { output.value = ''; return; }
+        output.value = 'Translating...';
+        try { output.value = await translateText(text); } catch (e) { output.value = ''; }
+      }, 400);
+    });
+  }
+
+  Object.keys(translateMap).forEach(bindAutoTranslate);
+
+  function submitForm(e) {
+    e.preventDefault();
+    const data = {
+      name: document.getElementById('name').value,
+      fatherName: document.getElementById('fatherName').value,
+      motherName: document.getElementById('motherName').value,
+      phone: document.getElementById('phone').value,
+      category: document.getElementById('category').value,
+      aadhaar: document.getElementById('aadhaar').value,
+      rdNo: document.getElementById('rdNo').value
+    };
+
+    google.script.run.withSuccessHandler(function(res){
+      lastRecord = res;
+      alert('Saved successfully. RD No: ' + res.rdNo);
+      document.getElementById('appForm').reset();
+      Object.values(translateMap).forEach(id => document.getElementById(id).value = '');
+    }).saveForm(data);
+  }
+
+  function searchByAadhaar() {
+    const aadhaar = document.getElementById('searchAadhaar').value.trim();
+    if (!aadhaar) return alert('Enter Aadhaar number');
+    google.script.run.withSuccessHandler(function(res){
+      const box = document.getElementById('searchResult');
+      if (!res) {
+        box.style.display = 'block';
+        box.innerHTML = '<p>No record found.</p>';
+        lastRecord = null;
+        return;
+      }
+      lastRecord = res;
+      box.style.display = 'block';
+      box.innerHTML = `
+        <p><b>Name:</b> ${res.name}</p>
+        <p><b>RD No:</b> ${res.rdNo}</p>
+        <p><b>Aadhaar:</b> ${res.aadhaar}</p>
+      `;
+    }).searchByAadhaar(aadhaar);
+  }
+
+  function printReceipt() {
+    if (!lastRecord) {
+      alert('Search or save a record first.');
+      return;
+    }
+    const printArea = document.getElementById('printArea');
+    printArea.innerHTML = `
+      <div style="font-family: Arial; padding: 30px; max-width: 400px; margin: auto; border: 1px solid #000;">
+        <h2 style="text-align:center; margin-bottom:20px;">Receipt</h2>
+        <p><b>Name:</b> ${lastRecord.name}</p>
+        <p><b>RD No:</b> ${lastRecord.rdNo}</p>
+      </div>
+    `;
+    window.print();
+  }
+</script>
+
+</body>
+</html>
